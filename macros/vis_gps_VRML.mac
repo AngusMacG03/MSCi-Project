@@ -1,0 +1,146 @@
+##################################################################
+# Verbosity options
+##################################################################
+
+/control/verbose 2
+/run/verbose 2
+/tracking/verbose 0
+
+##################################################################
+# General programme options
+##################################################################
+
+/NNL_muon/generator/Mode 0
+/NNL_muon/generator/Seed 123455
+/NNL_muon/analysis/setOutputFile output/vis_gps_VRML.root
+
+##################################################################
+# Muon flux over a 9 m^2 area above detectors
+##################################################################
+
+/gps/particle mu+
+/gps/pos/centre 0. 0. 2.0 m
+/gps/pos/type Plane
+/gps/pos/shape Square
+/gps/pos/halfx 1.5 m
+/gps/pos/halfy 1.5 m
+
+##################################################################
+# Angular distributions - cos^2(theta) and flat phi
+##################################################################
+
+/gps/ang/type user
+/gps/hist/type theta
+/gps/hist/point 0.0000 1.0000
+/gps/hist/point 0.0873 0.9924
+/gps/hist/point 0.1745 0.9698
+/gps/hist/point 0.2618 0.9330
+/gps/hist/point 0.3491 0.8830
+/gps/hist/point 0.4363 0.8214
+/gps/hist/point 0.5236 0.7500
+/gps/hist/point 0.6109 0.6710
+/gps/hist/point 0.6981 0.5868
+/gps/hist/point 0.7854 0.5000
+/gps/hist/point 0.8727 0.4132
+/gps/hist/point 0.9599 0.3290
+/gps/hist/point 1.0472 0.2500
+/gps/hist/point 1.1345 0.1786
+/gps/hist/point 1.2217 0.1170
+/gps/hist/point 1.3090 0.0670
+/gps/hist/point 1.3963 0.0302
+/gps/hist/point 1.4835 0.0076
+/gps/hist/point 1.5708 0.0000
+/gps/hist/point 1.6581 0.0000
+/gps/hist/point 1.7453 0.0000
+/gps/hist/point 1.8326 0.0000
+/gps/hist/point 1.9199 0.0000
+/gps/hist/point 2.0071 0.0000
+/gps/hist/point 2.0944 0.0000
+/gps/hist/point 2.1817 0.0000
+/gps/hist/point 2.2689 0.0000
+/gps/hist/point 2.3562 0.0000
+/gps/hist/point 2.4435 0.0000
+/gps/hist/point 2.5307 0.0000
+/gps/hist/point 2.6180 0.0000
+/gps/hist/point 2.7053 0.0000
+/gps/hist/point 2.7925 0.0000
+/gps/hist/point 2.8798 0.0000
+/gps/hist/point 2.9671 0.0000
+/gps/hist/point 3.0543 0.0000
+/gps/hist/point 3.1416 0.0000
+
+/gps/hist/type phi
+/gps/hist/point 0.0000 1.0000
+/gps/hist/point 1.0000 1.0000
+/gps/hist/point 2.0000 1.0000
+/gps/hist/point 3.0000 1.0000
+/gps/hist/point 4.0000 1.0000
+/gps/hist/point 5.0000 1.0000
+/gps/hist/point 6.0000 1.0000
+/gps/hist/point 6.2832 1.0000
+
+##################################################################
+# Energy distribution - flat up to 3 GeV, E^-2.7 from 3 - 20 GeV
+##################################################################
+
+/gps/ene/type Arb
+/gps/hist/type arb
+/gps/hist/point 100.00 0.051496
+/gps/hist/point 600.00 0.051496
+/gps/hist/point 1100.00 0.051496
+/gps/hist/point 1600.00 0.051496
+/gps/hist/point 2100.00 0.051496
+/gps/hist/point 2600.00 0.051496
+/gps/hist/point 3100.00 0.047133
+/gps/hist/point 3600.00 0.031476
+/gps/hist/point 4100.00 0.022156
+/gps/hist/point 4600.00 0.016239
+/gps/hist/point 5100.00 0.012290
+/gps/hist/point 5600.00 0.009548
+/gps/hist/point 6100.00 0.007579
+/gps/hist/point 6600.00 0.006127
+/gps/hist/point 7100.00 0.005030
+/gps/hist/point 7600.00 0.004186
+/gps/hist/point 8100.00 0.003524
+/gps/hist/point 8600.00 0.002998
+/gps/hist/point 9100.00 0.002574
+/gps/hist/point 9600.00 0.002228
+/gps/hist/point 10100.00 0.001942
+/gps/hist/point 10600.00 0.001705
+/gps/hist/point 11100.00 0.001505
+/gps/hist/point 11600.00 0.001336
+/gps/hist/point 12100.00 0.001193
+/gps/hist/point 12600.00 0.001069
+/gps/hist/point 13100.00 0.000962
+/gps/hist/point 13600.00 0.000870
+/gps/hist/point 14100.00 0.000789
+/gps/hist/point 14600.00 0.000718
+/gps/hist/point 15100.00 0.000656
+/gps/hist/point 15600.00 0.000601
+/gps/hist/point 16100.00 0.000552
+/gps/hist/point 16600.00 0.000508
+/gps/hist/point 17100.00 0.000469
+/gps/hist/point 17600.00 0.000434
+/gps/hist/point 18100.00 0.000402
+/gps/hist/point 18600.00 0.000374
+/gps/hist/point 19100.00 0.000348
+/gps/hist/point 19600.00 0.000324
+/gps/hist/inter Lin
+
+##################################################################
+# Visualisation options
+##################################################################
+
+/vis/scene/create
+/vis/open VRML2FILE
+/vis/viewer/set/upVector 0 0 1
+/vis/viewer/zoom 1.0
+/vis/scene/add/trajectories
+/vis/modeling/trajectories/create/drawByCharge
+/vis/scene/endOfEventAction accumulate
+/vis/viewer/select viewer-0
+/vis/viewer/rebuild
+
+##################################################################
+
+/run/beamOn 20

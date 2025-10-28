@@ -1,0 +1,274 @@
+#include "PrimaryGeneratorAction.hh"
+#include "PrimaryGeneratorMessenger.hh"
+#include "G4SystemOfUnits.hh"
+#include "G4PhysicalConstants.hh"
+#include "TH1F.h"
+#include "TCanvas.h"
+#include "TStyle.h"
+
+#include "G4GeneralParticleSource.hh"
+#include "G4Event.hh"
+#include "G4String.hh"
+#include "G4ParticleGun.hh"
+#include "G4ParticleDefinition.hh"
+#include "Randomize.hh"
+
+#include "TObjArray.h"
+#include "TBranch.h"
+#include "TString.h"
+
+//---------------------------------------------------------------------------
+
+PrimaryGeneratorAction::PrimaryGeneratorAction()
+
+{
+  fGunMessenger       = new PrimaryGeneratorMessenger(this);
+
+  fGenFile            = NULL;
+  fGenTree            = NULL;
+
+  fNevent             = 1;
+  fNGenBranches       = 0;
+
+  fParticleTable      = G4ParticleTable::GetParticleTable();
+  fPDefinition        = NULL;
+
+  fParticleSource     = new G4GeneralParticleSource();
+  fParticleGun        = new G4ParticleGun(1);
+
+ // Initialise random number generator
+  fRand= new TRandom3( time(NULL));
+  srand (time(NULL));
+
+  // Set up PDG Table
+  fPDG             = new TDatabasePDG();
+  TString pdgtable = gSystem->Getenv( "ROOTSYS" );
+  pdgtable.Append( "/etc/pdg_table.txt" );
+  fPDG->ReadPDGTable( pdgtable );
+
+
+ // Initialise sampling functions
+//  TF1*    momPowFunc  = new TF1("momPowFunc", "x^(-2.7)", fMomMean, fMomMax );
+//  Float_t meanval     = momPowFunc->Eval( fMomMean );
+//  Char_t* meanstr     = new Char_t[sizeof("*******")+1];
+//  sprintf( meanstr, "%1.6f", meanval );
+//  TF1*    momFlatFunc = new TF1("momFlatFunc", meanstr, fMomMin, fMomMean );
+//  fIntRatio           = momFlatFunc->Integral( fMomMin, fMomMean ) /
+//    ( momPowFunc->Integral( fMomMean, fMomMax ) + momFlatFunc->Integral(fMomMin, fMomMean ) );
+//  fMomFlatDist   = (TH1*)momFlatFunc->GetHistogram()->Clone("MomFlatDist");
+//  fMomPowDist    = (TH1*)momPowFunc->GetHistogram()->Clone("MomPowDist");
+//  TF1* thetaFunc = new TF1("thetaFunc", "cos(x) * cos(x)", TMath::Pi()/2., TMath::Pi()    );
+//  TF1* phiFunc   = new TF1("phiFunc",   "1",               0.,             TMath::TwoPi() );
+//  fThetaDist     = (TH1*)thetaFunc->GetHistogram()->Clone("ThetaDist");
+//  fPhiDist       = (TH1*)phiFunc->GetHistogram()->Clone("PhiDist");
+
+ TH1F* h = new TH1F("h","",90,0,90);
+for(Int_t i=0;i<10000;i++)
+{
+ GenerateOneMuonParameters_NEW();
+ if(i%100==0) cout<<i<<endl;
+ Double_t fangle=acos(-fPzp/sqrt(fPzp*fPzp+fPyp*fPyp+ fPxp* fPxp))*180/3.14159;
+//cout<<fangle<<endl;
+ h->Fill(fangle);
+}
+ TCanvas *c1=new TCanvas("c1","c1",800,1000);
+   h->GetXaxis()->SetTitle("Z coordinate [cm]");
+   h->GetYaxis()->SetTitle("Counts");
+   h->Draw();
+   c1->Print("spike.jpg");
+
+
+
+}
+
+//---------------------------------------------------------------------------
+
+PrimaryGeneratorAction::~PrimaryGeneratorAction()
+{
+  if( fGenFile ) {
+    fGenFile->Close();
+    delete fGenFile;
+   }
+  delete fParticleGun;
+  delete fParticleSource;
+  delete fGunMessenger;
+}
+
+//---------------------------------------------------------------------------
+
+void PrimaryGeneratorAction::GeneratePrimaries(G4Event* anEvent)
+{
+        
+       GenerateOneMuonParameters_NEW();
+//cout<<fPxp<<"  "<<fPyp<<" "<< fPzp<<endl;
+      fParticleGun->SetParticlePosition          ( G4ThreeVector( fVx *cm, fVy *cm, fVz *cm ) );
+      fPDefinition = fParticleTable->FindParticle("mu+");
+      fParticleGun->SetParticleDefinition        ( fPDefinition );
+      fParticleGun->SetParticleMomentumDirection ( G4ThreeVector(fPxp *GeV, fPyp *GeV, fPzp *GeV).unit() );
+      fParticleGun->SetParticleEnergy            ( (fEp *GeV) - fPDefinition->GetPDGMass() );
+      fParticleGun->GeneratePrimaryVertex(anEvent);
+      
+      fVx          = fParticleGun->GetParticlePosition().getX();
+      fVy          = fParticleGun->GetParticlePosition().getY();
+      fVz          = fParticleGun->GetParticlePosition().getZ();
+      fPxp         = fParticleGun->GetParticleMomentumDirection().getX();
+      fPyp         = fParticleGun->GetParticleMomentumDirection().getY();
+      fPzp         = fParticleGun->GetParticleMomentumDirection().getZ();
+      fEp          = fParticleGun->GetParticleEnergy()/GeV;
+      fTp          = fParticleGun->GetParticleTime();
+      fPDefinition = fParticleGun->GetParticleDefinition();
+
+  //    Double_t fangle=acos(fPzp/sqrt(fPzp*fPzp+fPyp*fPyp+ fPxp* fPxp))*180/3.14159);
+//      h->Fill(fangle);
+      
+//cout<<fPxp<<"  "<<fPyp<<" "<< fPzp<<endl;			       
+//cout<<fVx<<" x  "<<fVy<<" y "<< fVz<<endl;
+}
+
+
+//---------------------------------------------------------------------------
+
+void PrimaryGeneratorAction::SetUpROOTInput(TString filename)
+{
+/*  
+  fMode = EPGA_ROOT;
+  
+  fGenFile = new TFile(filename);
+  if(!fGenFile){
+    G4cerr << "PrimaryGeneratorAction::SetUpRootInput(TString filename) - Didn't find filename" << G4endl;
+    exit(1);
+  }
+  fGenTree       = dynamic_cast<TTree*>(fGenFile->Get("h1"));
+  if(!fGenTree){
+    G4cerr << "PrimaryGeneratorAction::SetUpRootInput(TString filename) - Didn't find ntuple h1." << G4endl;
+    exit(1);
+  }
+  
+  fNGenBranches       = fGenTree->GetNbranches();
+  TObjArray* objarray = fGenTree->GetListOfBranches();
+
+  for( Int_t i = 0; i < fNGenBranches; i++ ) {
+    
+    TBranch *branch = dynamic_cast<TBranch*>     (objarray->At(i));
+    TString  bname  = TString( const_cast<char*> (branch->GetName()) );
+
+    if( bname == "X_vtx" ) branch->SetAddress( &fVx    );
+    if( bname == "Y_vtx" ) branch->SetAddress( &fVy    );
+    if( bname == "Z_vtx" ) branch->SetAddress( &fVz    );
+
+    if( bname == "Px_p"  ) branch->SetAddress( &fPxp   );
+    if( bname == "Py_p"  ) branch->SetAddress( &fPyp   );
+    if( bname == "Pz_p"  ) branch->SetAddress( &fPzp   );
+    if( bname == "En_p"  ) branch->SetAddress( &fEp    );
+
+  }
+*/
+}
+
+//---------------------------------------------------------------------------
+void  PrimaryGeneratorAction::GenerateOneMuonParameters_NEW()
+{
+  //parameters for the muon generator
+  Double_t  ywidth=60;  //rectanglar patch
+  Double_t  ztop=80;
+  Double_t  zbottom=-80;
+  Double_t  xr=60;
+  Double_t  xl=-60;
+  Double_t  model_distance=100;
+  //Double_t  phiange=atan(ywidth/model_distance); 
+  Double_t  phiange=3.1415926;
+  Double_t  Emin=0.1;   //momentoum range
+  Double_t  Emax=100;
+  Double_t  Theta_min=0; //zenith angle range
+  Double_t  Theta_max=90;
+
+
+  //the following parameters should not be changed
+  Double_t  pi=3.141492653589;
+  Double_t  Alpha=0.002382;              // constant A
+  Double_t  lambda=120;                  // absorption mean free path 120 g/cm2
+  Double_t  kappa=2.645;                 // exponent (-)
+  Double_t  bp=0.771;
+  Double_t  jp=148.16;                    // correction factor (-); factor (GeV)
+  Double_t  alpha = 0.0025;              // muon energy loss in GeV/g/cm2
+  Double_t  rho = 0.76;                  // fraction of pion energy that is transferred to muon
+  Double_t  y0=1000;                    // atmoshperic depth g/cm2
+  Double_t  bm=0.8;
+  Double_t  Bm=1.041231831;             // correction factor (-);
+  Double_t  Muon_Theta, Muon_Energy;
+  Double_t  theta1, theta2;
+  
+  theta1=Theta_min*pi/180;
+  theta2=Theta_max*pi/180;             // change from degrees to radians
+  
+
+  //calculate the upper limit for the zenit angle parameter   
+  Double_t tm,c3;
+  Double_t c4=0;
+  for(Int_t jk=0;jk<1000;jk++)
+    { 
+      tm=theta1+(theta2-theta1)*jk/1000;
+      c3=cos(tm)*cos(tm)*cos(tm);
+      if(c4<c3) c4=c3; 
+    }
+    
+  //generate one muon
+  
+  for (Int_t k=1; k<1000000; k++)
+    {  Double_t   Theta_m1=(theta1+(theta2-theta1)*rand()/RAND_MAX);            // select a random energy from uniform U(Theta_min,Theta_max)
+      Double_t   u=1.*rand()/RAND_MAX;                                            // select a random number from uniform U(0,1)
+      Double_t   f1=pow(cos(Theta_m1), 2)*cos(Theta_m1);                                  // calculate random variable X
+      Double_t   f2=c4;
+      Double_t   f3=f1/f2;
+      // f(y)/g(y)=f1/f2 where g(y)>f(y)
+      if (u<=f3){                                                // if u<=f(y)/g(y) then set X=Y
+	Muon_Theta=Theta_m1;                              // accept zenith angle
+	break;
+      }
+    }
+  
+  fVx = fRand->Uniform(xl, xr);
+  fVy = fRand->Uniform(-ywidth, ywidth);
+  fVz = ztop;  //75.0
+    
+  Int_t f,fN;
+  fN=(int) (Emax-Emin)/0.1;
+  Double_t C6=0;
+  for(f=0;f<fN;f++)
+    { Double_t Em=Emin+f*0.1;                                                 // energy lower and upper limits
+      Double_t Ep=(Em+alpha*y0*(1./cosh(Muon_Theta)-0.1))*(1/rho);
+      Double_t Pm=pow((0.1*cos(Muon_Theta)*(1-(alpha*(y0*(1./cosh(Muon_Theta))-100)/(rho*Ep)))), (Bm/((rho*Ep+100*alpha)*cos(Muon_Theta))));
+      Double_t f=Alpha*Pm*(pow (Ep,(-kappa)))*lambda*bp*jp/(Ep*cos(Muon_Theta)+bp*jp);
+      if (f>C6) C6=f;
+      if (f<C6) break;
+    }
+  // maximum value of phenomenological model
+   for (Int_t m=1; m<2000000;m++)
+    {
+      Double_t Em1;
+      Em1=(Emin+(Emax-Emin)*rand())/RAND_MAX;                                  // select a random energy from uniform U(Emin,Emax)
+      Double_t u=1.*rand()/RAND_MAX;                                                // select a random number from uniform U(0,1)
+      Double_t Ep1=(Em1+alpha*y0*(1./cosh(Muon_Theta)-0.1))*(1/rho);     // calculate pion energy
+      Double_t Pm1=pow((0.1*cos(Muon_Theta)*(1-(alpha*(y0*(1./cosh(Muon_Theta))-100)/(rho*Ep1)))),(Bm/((rho*Ep1+100*alpha)*cos(Muon_Theta))));   // calculate probability
+      Double_t f4=Alpha*Pm1*(pow(Ep1,(-kappa)))*lambda*bp*jp/(Ep1*cos(Muon_Theta)+bp*jp);    // calculate intensity based on sampled energy and angle
+      Double_t f5=C6;
+      Double_t f6=f4/f5;                                                 // f(y)/g(y)=f1/f2 where g(y)>f(y)
+      if (u<=f6)
+	{                                                         //if u<=f(y)/g(y) then set X=Y
+	  Muon_Energy=Em1;
+	  // accept energy
+	  break;
+	}
+    }
+ 
+  Float_t ph = fRand->Uniform(-phiange, phiange);
+  fPxp        = Muon_Energy * TMath::Sin(Muon_Theta) * TMath::Cos(ph);
+  fPyp        = Muon_Energy * TMath::Sin(Muon_Theta) * TMath::Sin(ph);
+  fPzp        = -Muon_Energy * TMath::Cos(Muon_Theta);
+  fM          = fPDG->GetParticle( -13 )->Mass();
+  fEp         = TMath::Sqrt( (Muon_Energy*Muon_Energy + fM*fM) );
+  
+}
+
+
+

@@ -1,0 +1,698 @@
+#include "DetectorConstruction.hh"
+#include "DetectorSD.hh"
+#include "DetectorMessenger.hh"
+#include "G4SystemOfUnits.hh"
+#include "G4PhysicalConstants.hh"
+
+
+#include "G4Material.hh"
+#include "G4BooleanSolid.hh"
+#include "G4CSGSolid.hh"
+#include "G4Box.hh"
+#include "G4Sphere.hh"
+#include "G4Tubs.hh"
+#include "G4SubtractionSolid.hh"
+#include "G4LogicalVolume.hh"
+#include "G4PVPlacement.hh"
+#include "G4PVReplica.hh"
+#include "G4RotationMatrix.hh"
+#include "G4TransportationManager.hh"
+#include "G4SDManager.hh"
+
+#include "G4GeometryManager.hh"
+#include "G4SolidStore.hh"
+#include "G4LogicalVolumeStore.hh"
+#include "G4PhysicalVolumeStore.hh"
+#include "G4RunManager.hh"
+#include "G4UImanager.hh"
+
+#include "G4VisAttributes.hh"
+#include "G4String.hh"
+#include "globals.hh"
+#include "G4Torus.hh"
+#include "G4Sphere.hh"
+
+#include <TMath.h>
+
+#include "CADMesh.hh"
+
+#include "G4IntersectionSolid.hh"
+#include "G4UnionSolid.hh"
+#include <string>
+#include <iostream>
+#include <fstream>
+
+using namespace std;
+
+
+
+
+
+
+
+//---------------------------------------------------------------------------
+
+DetectorConstruction::DetectorConstruction()
+{
+  fDetMessenger = new DetectorMessenger(this);
+  fNistManager  = G4NistManager::Instance();
+
+  G4UImanager* UI = G4UImanager::GetUIpointer();
+  G4String command = "/control/execute macros/DetectorSetup.mac";
+  UI->ApplyCommand(command);
+
+  if ( fModSpacing < (fStripWidth + fRohaWidth) ) {
+    G4cerr << "ERROR: Overlapping volumes (Detector Modules)" << G4endl;
+    exit(-1);
+  }
+  if ( ((fBarrelLength/2)+10) > (fYModHeight - (fModSpacing + fStripWidth + fRohaWidth )) ) {
+    G4cerr << "ERROR: Overlapping volumes (Barrel and Detectors)" << G4endl;
+    exit(-1);
+  }
+
+}
+
+//---------------------------------------------------------------------------
+
+DetectorConstruction::~DetectorConstruction() 
+{
+  delete fDetMessenger;
+}
+
+//---------------------------------------------------------------------------
+
+G4VPhysicalVolume* DetectorConstruction::Construct()
+{ 
+  G4GeometryManager::GetInstance()->OpenGeometry();
+  G4PhysicalVolumeStore::GetInstance()->Clean();
+  G4LogicalVolumeStore::GetInstance()->Clean();
+  G4SolidStore::GetInstance()->Clean();
+  double z=0,a=0, density=0;
+  G4Material* U =  new G4Material("Uranium", z=92, a= 238.03*g/mole, density= 19.1*g/cm3);
+
+  G4Material *Conc = new G4Material("REINFORCED_CONCRETE",2.5*g/cm3, 10);
+  Conc->AddElement(fNistManager->FindOrBuildElement(1),0.01);
+  Conc->AddElement(fNistManager->FindOrBuildElement(6),0.001);
+  Conc->AddElement(fNistManager->FindOrBuildElement(8),0.529107);
+  Conc->AddElement(fNistManager->FindOrBuildElement(11),0.016);
+  Conc->AddElement(fNistManager->FindOrBuildElement(12),0.002);
+  Conc->AddElement(fNistManager->FindOrBuildElement(13),0.033872);
+  Conc->AddElement(fNistManager->FindOrBuildElement(14),0.337021);
+  Conc->AddElement(fNistManager->FindOrBuildElement(19),0.013);
+  Conc->AddElement(fNistManager->FindOrBuildElement(20),0.044);
+  Conc->AddElement(fNistManager->FindOrBuildElement(26),0.014);
+  fNistManager->FindOrBuildMaterial("REINFORCED_CONCRETE");
+
+  G4Material *Roha = new G4Material("ROHACELL",0.057*g/cm3, 4);
+  Roha->AddElement(fNistManager->FindOrBuildElement(6),4);
+  Roha->AddElement(fNistManager->FindOrBuildElement(1),7);
+  Roha->AddElement(fNistManager->FindOrBuildElement(7),1);
+  Roha->AddElement(fNistManager->FindOrBuildElement(8),1);
+  fNistManager->FindOrBuildMaterial("ROHACELL");
+  G4Material *Roha32 = new G4Material("ROHACELL32",0.032*g/cm3, 4);
+  Roha32->AddElement(fNistManager->FindOrBuildElement(6),4);
+  Roha32->AddElement(fNistManager->FindOrBuildElement(1),7);
+  Roha32->AddElement(fNistManager->FindOrBuildElement(7),1);
+  Roha32->AddElement(fNistManager->FindOrBuildElement(8),1);
+  fNistManager->FindOrBuildMaterial("ROHACELL32");
+  G4Material *Roha52 = new G4Material("ROHACELL52",0.052*g/cm3, 4);
+  Roha52->AddElement(fNistManager->FindOrBuildElement(6),4);
+  Roha52->AddElement(fNistManager->FindOrBuildElement(1),7);
+  Roha52->AddElement(fNistManager->FindOrBuildElement(7),1);
+  Roha52->AddElement(fNistManager->FindOrBuildElement(8),1);
+  fNistManager->FindOrBuildMaterial("ROHACELL52");
+  G4Material *Roha75 = new G4Material("ROHACELL75",0.075*g/cm3, 4);
+  Roha75->AddElement(fNistManager->FindOrBuildElement(6),4);
+  Roha75->AddElement(fNistManager->FindOrBuildElement(1),7);
+  Roha75->AddElement(fNistManager->FindOrBuildElement(7),1);
+  Roha75->AddElement(fNistManager->FindOrBuildElement(8),1);
+  fNistManager->FindOrBuildMaterial("ROHACELL75");
+  G4Material *Roha110 = new G4Material("ROHACELL110",0.0110*g/cm3, 4);
+  Roha110->AddElement(fNistManager->FindOrBuildElement(6),4);
+  Roha110->AddElement(fNistManager->FindOrBuildElement(1),7);
+  Roha110->AddElement(fNistManager->FindOrBuildElement(7),1);
+  Roha110->AddElement(fNistManager->FindOrBuildElement(8),1);
+  fNistManager->FindOrBuildMaterial("ROHACELL110");
+
+  G4Material *matsteel = new G4Material("STAINLESS_STEEL", 8.02*g/cm3, 5);
+  matsteel->AddElement(fNistManager->FindOrBuildElement(25),0.02);
+  matsteel->AddElement(fNistManager->FindOrBuildElement(14),0.01);
+  matsteel->AddElement(fNistManager->FindOrBuildElement(24),0.19);
+  matsteel->AddElement(fNistManager->FindOrBuildElement(28),0.10);
+  matsteel->AddElement(fNistManager->FindOrBuildElement(26),0.68);
+  fNistManager->FindOrBuildMaterial("STAINLESS_STEEL");
+
+
+
+  //---------------------------------------------------------------------------
+  // Create Experimental Hall
+  //---------------------------------------------------------------------------
+
+
+
+  G4Box* expHall_box           = new G4Box("expHall_box",
+					   5. *m, 5. *m, 5. *m );
+
+  G4LogicalVolume* expHall_log = new G4LogicalVolume(expHall_box,
+						     fNistManager->FindOrBuildMaterial("G4_AIR"),
+						     "expHall_log", 0, 0, 0);
+
+  fExpHall                     = new G4PVPlacement(0, G4ThreeVector(),
+						   expHall_log, "expHall", 0, false, 0);
+
+  // New volume to allow entire setup to be rotated
+  
+  //---------------------------------------------------------------------------
+  // Create single detector module 
+  //---------------------------------------------------------------------------
+
+  G4double xdim        = fNxFibres * fStripWidth/2;
+  G4double ydim        = fNyFibres * fStripWidth/2;
+  G4double XYBox       = (fRohaWidth1 * 3 )/2;
+  G4double extraroha   = 250;
+  
+  G4Box* module_box           = new G4Box("module_box",
+					 xdim+extraroha, ydim+extraroha, XYBox *2);
+  
+
+  G4LogicalVolume* module_log = new G4LogicalVolume(module_box,
+						    fNistManager->FindOrBuildMaterial("G4_AIR"),
+						    "module_log", 0, 0, 0); 
+
+  G4RotationMatrix *rm3 = new G4RotationMatrix;
+  rm3->rotateY(0 *deg);
+
+   fModule1                     = new G4PVPlacement(rm3, G4ThreeVector(0 *m, 0 *m, 1.2 *m),
+   						   module_log, "module1", expHall_log, false, 0);
+  
+   fModule2                     = new G4PVPlacement(rm3, G4ThreeVector(0 *m, 0 *m, 0.9 *m),
+   						   module_log, "module2", expHall_log, false, 1);
+
+   fModule3                     = new G4PVPlacement(rm3, G4ThreeVector(0 *m, 0 *m, -0.9 *m),
+  						   module_log, "module3", expHall_log, false, 2);
+
+   fModule4                     = new G4PVPlacement(rm3, G4ThreeVector(0 *m, 0 *m,  -1.2 *m),
+  						   module_log, "module4", expHall_log, false, 3);
+
+  //---------------------------------------------------------------------------
+  // Create X layer
+  //---------------------------------------------------------------------------
+  
+  G4Box* xlayer_box           = new G4Box("xlayer_box",
+					  xdim+extraroha, xdim+extraroha, XYBox );
+  
+  G4LogicalVolume* xlayer_log = new G4LogicalVolume(xlayer_box,
+						    fNistManager->FindOrBuildMaterial("G4_AIR"),
+						    "xlayer_log", 0, 0, 0);
+  
+  fXLayer                     = new G4PVPlacement(0, G4ThreeVector(0., 0., XYBox),
+						  xlayer_log, "xlayer", module_log, false, 0);
+    
+  //---------------------------------------------------------------------------
+  // Create replicated X fibres
+  //---------------------------------------------------------------------------
+
+  G4Tubs* xfibre_tubs          = new G4Tubs("xfibre_tubs",
+					    0. *mm, fStripWidth/2, ydim, 0. *deg, 360. *deg );
+  
+  G4LogicalVolume* xfibre_log = new G4LogicalVolume(xfibre_tubs,
+						    fNistManager->FindOrBuildMaterial("G4_KAPTON"),
+						    "xfibre_log", 0, 0, 0);
+
+
+
+  G4Tubs* xfibresens_tubs          = new G4Tubs("xfibresens_tubs",
+						0. *mm, fSensArea*fStripWidth/2, ydim, 0. *deg, 360. *deg );
+  
+  G4LogicalVolume* xfibresens_log = new G4LogicalVolume(xfibresens_tubs,
+						    fNistManager->FindOrBuildMaterial("G4_PLASTIC_SC_VINYLTOLUENE"),
+						    "xfibresens_log", 0, 0, 0);
+
+  G4VPhysicalVolume* xfibresens_phys = new G4PVPlacement(0, G4ThreeVector(0, 0, 0),
+							 xfibresens_log, "xfibresens", xfibre_log, false, 0);
+
+
+  G4double zoffset = 1.7321 * fStripWidth/2.0;
+
+  G4RotationMatrix *rm1 = new G4RotationMatrix;
+  rm1->rotateX(90 *deg);
+
+  for( G4int i = -fNxFibres/2; i < fNxFibres/2; i++ ) {
+    G4double xoffset = (i * fStripWidth) + 1. *mm;
+    G4VPhysicalVolume* xfibre_phys = new G4PVPlacement(rm1, G4ThreeVector(xoffset, 0., -fRohaWidth *2),
+						       xfibre_log, "xfibre", xlayer_log, false, (i + fNxFibres/2) );
+  }
+
+  for(G4int i=-fNxFibres/2; i<fNxFibres/2;i++){
+        G4double xoffset1 = (i * fStripWidth);
+        G4VPhysicalVolume* xfibre_phys1 = new G4PVPlacement(rm1, G4ThreeVector(xoffset1, 0, -fRohaWidth *2+zoffset),
+                                                            xfibre_log, "xfibre", xlayer_log, false, (i + fNxFibres*3/2) );
+      }
+
+
+
+  //---------------------------------------------------------------------------
+  // Create X Rohacell Sandwhich piece
+  //---------------------------------------------------------------------------
+  G4double  overlap  = 50;
+  G4double  xdimroha = xdim+overlap;
+  G4double  ydimroha = ydim+overlap;
+
+
+  G4Box* xroha_box           = new G4Box("xroha_box",
+					xdimroha ,ydimroha , fRohaWidth/2 );
+  
+  G4LogicalVolume* xroha_log = new G4LogicalVolume(xroha_box,
+						   fNistManager->FindOrBuildMaterial("ROHACELL"),
+						   "xroha_log", 0, 0, 0);
+
+  fXRoha                     = new G4PVPlacement(0, G4ThreeVector(0., 0., -fRohaWidth -fRohaWidth/4+zoffset ),
+ 						  xroha_log, "xroha", xlayer_log, false, 0);
+
+
+  //--------------------------------------------------------------------------
+  // Create X Rohacell Spacer 
+  //--------------------------------------------------------------------------
+
+   G4Box* xspacer_box           = new G4Box("xspacer_box",
+					    xdimroha, ydimroha, (fRohaWidth1-zoffset)/2 );
+
+   G4LogicalVolume* xspacer_log = new G4LogicalVolume(xspacer_box,
+						      fNistManager->FindOrBuildMaterial("ROHACELL"),
+						      "xspacer_log", 0, 0, 0);
+   
+   fXSpacer                     = new G4PVPlacement(0, G4ThreeVector(0, 0, zoffset/2),
+						    xspacer_log, "xspacer", xlayer_log, false, 0);
+   
+  //--------------------------------------------------------------------------
+  // Create X Rohacell Top Piece space
+  //--------------------------------------------------------------------------
+
+   G4Box* xtop_box              = new G4Box("xtop_box",
+					    xdim+extraroha, ydim+extraroha, (fRohaWidth1)/2 );
+
+   G4LogicalVolume* xtop_log    = new G4LogicalVolume(xtop_box,
+						      fNistManager->FindOrBuildMaterial("G4_AIR"),
+						      "xtop_log", 0, 0, 0);
+
+   fXTop                        = new G4PVPlacement(0, G4ThreeVector(0, 0, fRohaWidth1),
+						    xtop_log, "xtop", xlayer_log, false, 0);
+
+  //---------------------------------------------------------------------------
+  //Actual Top Piece in four pieces 
+  //---------------------------------------------------------------------------
+
+   G4Box* top1_box              = new G4Box("top1_box",
+					    xdim+extraroha, (overlap+ydim+extraroha-ydimroha)/2, fRohaWidth1/2 );
+
+   G4LogicalVolume* top1_log    = new G4LogicalVolume(top1_box,
+						      fNistManager->FindOrBuildMaterial("ROHACELL"),
+						      "top1_log", 0, 0, 0);
+
+   fTop1                        = new G4PVPlacement(0, G4ThreeVector(0, (ydim+extraroha+ydimroha-overlap)/2, 0),
+						    top1_log, "top1", xtop_log, false, 0);
+   
+                 //-----------------------------------------------------
+   
+   G4Box* top2_box              = new G4Box("top2_box",
+					    (xdim+extraroha-xdimroha+overlap)/2, xdimroha-overlap, fRohaWidth1/2 );
+    
+   G4LogicalVolume* top2_log    = new G4LogicalVolume(top2_box,
+						      fNistManager->FindOrBuildMaterial("ROHACELL"),
+						      "top1_log", 0, 0, 0);
+
+   fTop2                        = new G4PVPlacement(0, G4ThreeVector((xdim+extraroha+xdimroha-overlap)/2, 0, 0),
+						    top2_log, "top2", xtop_log, false, 0);
+
+                //--------------------------------------------------------
+ 
+   G4Box* top3_box              = new G4Box("top3_box",
+					    xdim+extraroha, (overlap+ydim+extraroha-ydimroha)/2, fRohaWidth1/2 );
+
+   G4LogicalVolume* top3_log    = new G4LogicalVolume(top3_box,
+						      fNistManager->FindOrBuildMaterial("ROHACELL"),
+						      "top3_log", 0, 0, 0);
+
+   fTop3                        = new G4PVPlacement(0, G4ThreeVector(0, -(-overlap+ydim+extraroha+ydimroha)/2, 0),
+						    top3_log, "top3", xtop_log, false, 0);
+   
+                 //-----------------------------------------------------
+
+   G4Box* top4_box              = new G4Box("top4_box",
+					    (xdim+extraroha-xdimroha+overlap)/2, xdimroha-overlap, fRohaWidth1/2 );
+
+   G4LogicalVolume* top4_log    = new G4LogicalVolume(top4_box,
+						      fNistManager->FindOrBuildMaterial("ROHACELL"),
+						      "top4_log", 0, 0, 0);
+
+   fTop4                        = new G4PVPlacement(0, G4ThreeVector(-(xdim+extraroha+xdimroha-overlap)/2, 0, 0),
+						    top4_log, "top4", xtop_log, false, 0);
+   
+
+  //---------------------------------------------------------------------------
+  // Create Y layer
+  //---------------------------------------------------------------------------
+
+  G4Box* ylayer_box           = new G4Box("ylayer_box",
+					  xdim+extraroha, ydim+extraroha, XYBox );
+  
+  G4LogicalVolume* ylayer_log = new G4LogicalVolume(ylayer_box,
+						    fNistManager->FindOrBuildMaterial("G4_AIR"),
+						    "ylayer_log", 0, 0, 0);
+  
+  fYLayer                     = new G4PVPlacement(0, G4ThreeVector(0., 0., -XYBox),
+						  ylayer_log, "ylayer", module_log, false, 0);
+  
+
+
+  //---------------------------------------------------------------------------
+  // Create ZigZag Layer
+  //---------------------------------------------------------------------------
+
+  G4Box* zig_box              = new G4Box("zig_box",
+					    xdimroha, ydimroha, fRohaWidth/2 );
+
+  G4LogicalVolume* zig_log    = new G4LogicalVolume(zig_box,
+						      fNistManager->FindOrBuildMaterial("ROHACELL"),
+						      "zig_log", 0, 0, 0);
+
+  fZig                        = new G4PVPlacement(0, G4ThreeVector(0, 0, fRohaWidth1 + fRohaWidth/4),
+						    zig_log, "zig", ylayer_log, false, 0);
+   
+
+ 
+  //---------------------------------------------------------------------------
+  // Create replicated Y fibres
+  //---------------------------------------------------------------------------
+
+  G4Tubs* yfibre_tubs          = new G4Tubs("yfibre_tubs",
+					    0. *mm, fStripWidth/2, xdim, 0. *deg, 360. *deg );
+  
+  G4LogicalVolume* yfibre_log = new G4LogicalVolume(yfibre_tubs,
+						    fNistManager->FindOrBuildMaterial("G4_KAPTON"),
+						    "yfibre_log", 0, 0, 0);
+
+
+  
+  G4Tubs* yfibresens_tubs          = new G4Tubs("yfibresens_tubs",
+					    0. *mm, fSensArea*fStripWidth/2, xdim, 0. *deg, 360. *deg );
+  
+  G4LogicalVolume* yfibresens_log = new G4LogicalVolume(yfibresens_tubs,
+						    fNistManager->FindOrBuildMaterial("G4_PLASTIC_SC_VINYLTOLUENE"),
+						    "yfibresens_log", 0, 0, 0);
+ 
+  G4VPhysicalVolume* yfibresens_phys = new G4PVPlacement(0, G4ThreeVector(0., 0, 0.),
+							 yfibresens_log, "yfibresens", yfibre_log, false, 0);
+
+  G4RotationMatrix *rm2 = new G4RotationMatrix;
+  rm2->rotateY(90 *deg);
+
+
+  for( G4int i = -fNyFibres/2; i < fNyFibres/2; i++ )
+        {
+          G4double yoffset = ((i+0.5) * fStripWidth);
+
+          G4VPhysicalVolume* yfibre_phys = new G4PVPlacement(rm2, G4ThreeVector(0., yoffset, fRohaWidth - zoffset),
+                                                             yfibre_log, "yfibre", ylayer_log, false, (i + fNyFibres/2) );
+
+        }
+      for(G4int i=-fNyFibres/2; i<fNyFibres/2;i++){
+        G4double yoffset1 = (i * fStripWidth);
+        G4VPhysicalVolume* yfibre_phys1 = new G4PVPlacement(rm2, G4ThreeVector(0., yoffset1, fRohaWidth),
+                                                            yfibre_log, "yfibre", ylayer_log, false, (i + fNyFibres*3/2) );
+      }
+
+
+
+
+  //---------------------------------------------------------------------------
+  // Create Y Rohacell Sandwhich
+  //---------------------------------------------------------------------------
+
+   G4Box* yroha_box           = new G4Box("yroha_box",
+					 xdimroha, ydimroha, fRohaWidth/2 );
+  
+  G4LogicalVolume* yroha_log = new G4LogicalVolume(yroha_box,
+						   fNistManager->FindOrBuildMaterial("ROHACELL"),
+						   "yroha_log", 0, 0, 0);
+
+  fYRoha                     = new G4PVPlacement(0, G4ThreeVector(0., 0., fRohaWidth/4 -  zoffset ),
+						  yroha_log, "yroha", ylayer_log, false, 0);
+  
+  
+
+   //---------------------------------------------------------------------------
+  // Create Bottom Spacer Place
+  //---------------------------------------------------------------------------
+
+  G4Box* ybot_box              = new G4Box("ybot_box",
+					    xdim+extraroha, ydim+extraroha, (fRohaWidth1-zoffset)/2 );
+  
+  G4LogicalVolume* ybot_log    = new G4LogicalVolume(ybot_box,
+						     fNistManager->FindOrBuildMaterial("G4_AIR"),
+						     "ybot_log", 0, 0, 0);
+
+  fYBot                        = new G4PVPlacement(0, G4ThreeVector(0, 0, -fRohaWidth-zoffset/2 ),
+						   ybot_log, "ybot", ylayer_log, false, 0);
+   
+   //---------------------------------------------------------------------------
+  // Create Bottom Spacer
+  //---------------------------------------------------------------------------
+
+  G4Box* bot1_box              = new G4Box("bot1_box",
+					   xdim+extraroha, (overlap+ydim+extraroha-ydimroha)/2, (fRohaWidth1-zoffset)/2 );
+
+  G4LogicalVolume* bot1_log    = new G4LogicalVolume(bot1_box,
+						     fNistManager->FindOrBuildMaterial("ROHACELL"),
+						     "bot1_log", 0, 0, 0);
+
+  fBot1                        = new G4PVPlacement(0, G4ThreeVector(0, (ydim+extraroha+ydimroha-overlap)/2, 0),
+						   bot1_log, "bot1", ybot_log, false, 0);
+
+                 //-------------------------------------------------
+
+
+  G4Box* bot2_box              = new G4Box("bot2_box",
+					   (xdim+extraroha-xdimroha+overlap)/2, xdimroha-overlap, (fRohaWidth1-zoffset)/2 );
+
+  G4LogicalVolume* bot2_log    = new G4LogicalVolume(bot2_box,
+						     fNistManager->FindOrBuildMaterial("ROHACELL"),
+						     "bot2_log", 0, 0, 0);
+
+  fBot2                        = new G4PVPlacement(0, G4ThreeVector((xdim+extraroha+xdimroha-overlap)/2, 0, 0),
+						   bot2_log, "bot2", ybot_log, false, 0);
+
+                 //-------------------------------------------------
+
+  G4Box* bot3_box              = new G4Box("bot3_box",
+					   xdim+extraroha, (overlap+ydim+extraroha-ydimroha)/2, (fRohaWidth1-zoffset)/2 );
+
+  G4LogicalVolume* bot3_log    = new G4LogicalVolume(bot3_box,
+						     fNistManager->FindOrBuildMaterial("ROHACELL"),
+						     "bot3_log", 0, 0, 0);
+
+  fBot3                        = new G4PVPlacement(0, G4ThreeVector(0, -(-overlap+ydim+extraroha+ydimroha)/2, 0),
+						   bot3_log, "bot3", ybot_log, false, 0);
+
+                 //-------------------------------------------------
+
+  G4Box* bot4_box              = new G4Box("bot4_box",
+					   (xdim+extraroha-xdimroha+overlap)/2, xdimroha-overlap, (fRohaWidth1-zoffset)/2 );
+
+  G4LogicalVolume* bot4_log    = new G4LogicalVolume(bot4_box,
+						     fNistManager->FindOrBuildMaterial("ROHACELL"),
+						     "bot4_log", 0, 0, 0);
+
+  fBot4                        = new G4PVPlacement(0, G4ThreeVector(-(xdim+extraroha+xdimroha-overlap)/2, 0, 0),
+						   bot4_log, "bot4", ybot_log, false, 0);
+
+
+   //---------------------------------------------------------------------------
+  // Create Aluminium place
+  //---------------------------------------------------------------------------
+
+  //---------------------------------------------------------------------------
+  // Create Aluminium Place
+  //---------------------------------------------------------------------------
+
+  G4Box* alum_box              = new G4Box("alum_box",
+					    xdim+extraroha, ydim+extraroha, fRohaWidth/4 );
+  
+  G4LogicalVolume* alum_log    = new G4LogicalVolume(alum_box,
+						     fNistManager->FindOrBuildMaterial("G4_AIR"),
+						     "alum_log", 0, 0, 0);
+
+  fAlum                        = new G4PVPlacement(0, G4ThreeVector(0, 0, -fRohaWidth *2),
+						   alum_log, "alum", ylayer_log, false, 0);
+   
+   //---------------------------------------------------------------------------
+  // Create Aluminium Spacer
+  //---------------------------------------------------------------------------
+
+  G4Box* alum1_box              = new G4Box("alum1_box",
+					    xdim+extraroha, (overlap+ydim+extraroha-ydimroha)/2, fRohaWidth/4 );
+
+  G4LogicalVolume* alum1_log    = new G4LogicalVolume(alum1_box,
+						     fNistManager->FindOrBuildMaterial("G4_Al"),
+						     "alum1_log", 0, 0, 0);
+
+  fAlum1                        = new G4PVPlacement(0, G4ThreeVector(0, (ydim+extraroha+ydimroha-overlap)/2, 0),
+						   alum1_log, "alum1", alum_log, false, 0);
+
+                 //-------------------------------------------------
+
+
+  G4Box* alum2_box              = new G4Box("alum2_box",
+					    (xdim+extraroha-xdimroha+overlap)/2, xdimroha-overlap, fRohaWidth/4 );
+
+  G4LogicalVolume* alum2_log    = new G4LogicalVolume(alum2_box,
+						     fNistManager->FindOrBuildMaterial("G4_Al"),
+						     "alum2_log", 0, 0, 0);
+
+  fAlum2                        = new G4PVPlacement(0, G4ThreeVector((xdim+extraroha+xdimroha-overlap)/2, 0, 0),
+						   alum2_log, "alum2", alum_log, false, 0);
+
+                 //-------------------------------------------------
+
+  G4Box* alum3_box              = new G4Box("alum3_box",
+					    xdim+extraroha, (overlap+ydim+extraroha-ydimroha)/2, fRohaWidth/4 );
+
+  G4LogicalVolume* alum3_log    = new G4LogicalVolume(alum3_box,
+						     fNistManager->FindOrBuildMaterial("G4_Al"),
+						     "alum3_log", 0, 0, 0);
+
+  fAlum3                        = new G4PVPlacement(0, G4ThreeVector(0, -(-overlap+ydim+extraroha+ydimroha)/2, 0),
+						   alum3_log, "alum3", alum_log, false, 0);
+
+                 //-------------------------------------------------
+
+  G4Box* alum4_box              = new G4Box("alum4_box",
+					    (xdim+extraroha-xdimroha+overlap)/2, xdimroha-overlap, fRohaWidth/4 );
+
+  G4LogicalVolume* alum4_log    = new G4LogicalVolume(alum4_box,
+						     fNistManager->FindOrBuildMaterial("G4_Al"),
+						     "alum4_log", 0, 0, 0);
+
+  fAlum4                        = new G4PVPlacement(0, G4ThreeVector(-(xdim+extraroha+xdimroha-overlap)/2, 0, 0),
+						   alum4_log, "alum4", alum_log, false, 0);
+
+
+
+//-------------------------BAM Concrete-----------------------------------------------------
+
+
+      G4Box * BAMConcrete=new G4Box("BamConcretePlate", 60*cm,60*cm, 10*cm);
+      G4LogicalVolume * BAMConcrete_log=new G4LogicalVolume(BAMConcrete,Conc, "BAMConCrete_plate",0,0,0);
+ 
+      G4Box * StyroFoam=new G4Box("Styrofoam", 30*cm,15*cm, 2.5*cm);
+      G4LogicalVolume * StyroFoam_log=new G4LogicalVolume(StyroFoam,
+                             fNistManager->FindOrBuildMaterial("ROHACELL"), "StyroFoam_plate",0,0,0);
+
+
+      G4Tubs* Tendon  = new G4Tubs("Tendon_tube", 0. *mm, 3.4*cm, 60*cm, 0. *deg, 360. *deg );
+      G4LogicalVolume* Tendon_log=new G4LogicalVolume(Tendon,
+                              fNistManager->FindOrBuildMaterial("G4_AIR"), "Tendon_Duck", 0, 0, 0);
+
+      G4Tubs* ReBar0  = new G4Tubs("Rebar0", 0. *mm, 0.5*cm, 58*cm, 0. *deg, 360. *deg );
+      G4LogicalVolume* ReBar0_log=new G4LogicalVolume(ReBar0,
+                              fNistManager->FindOrBuildMaterial("G4_Fe"), "ReBar0", 0, 0, 0);
+
+      G4Tubs* ReBar1  = new G4Tubs("Rebar1", 0. *mm, 0.5*cm, 29*cm, 0. *deg, 360. *deg );
+      G4LogicalVolume* ReBar1_log=new G4LogicalVolume(ReBar1,
+                              fNistManager->FindOrBuildMaterial("G4_Fe"), "ReBar1", 0, 0, 0);
+
+      G4Tubs* ReBar2  = new G4Tubs("Rebar2", 0. *mm, 0.4*cm, 58*cm, 0. *deg, 360. *deg );
+      G4LogicalVolume* ReBar2_log=new G4LogicalVolume(ReBar2,
+                              fNistManager->FindOrBuildMaterial("G4_Fe"), "ReBar2", 0, 0, 0);
+
+      G4Tubs* ReBar3  = new G4Tubs("Rebar3", 0. *mm, 0.4*cm, 29*cm, 0. *deg, 360. *deg );
+      G4LogicalVolume* ReBar3_log=new G4LogicalVolume(ReBar3,
+                              fNistManager->FindOrBuildMaterial("G4_Fe"), "ReBar3", 0, 0, 0);
+
+      G4RotationMatrix *rb0 = new G4RotationMatrix;
+      rb0->rotateX(90 *deg);
+      G4RotationMatrix *rb1 = new G4RotationMatrix;
+      rb1->rotateY(90 *deg);
+
+      for(int i=0;i<4;i++)
+      {
+       G4PVPlacement* PReBar0=new G4PVPlacement(rb0, G4ThreeVector((-45+i*15)*cm, 0*cm, 5.5*cm),
+                                                  ReBar0_log, "ReBar0_log", BAMConcrete_log, false, i);
+      }
+
+     for(int i=0;i<8;i++)
+      {
+       G4PVPlacement* PReBar1=new G4PVPlacement(rb1, G4ThreeVector(-29*cm, (i-3.5)*15*cm, 4.5*cm),
+                                                  ReBar1_log, "ReBar1_log", BAMConcrete_log, false, i);
+      }
+ 
+
+
+
+     for(int i=0;i<6;i++)
+      {
+       G4PVPlacement* PReBar2=new G4PVPlacement(rb1, G4ThreeVector(0*cm,(50-i*10)*cm, -6.4*cm),
+                                                  ReBar2_log, "ReBar2_log", BAMConcrete_log, false, i);
+      }
+
+     for(int i=0;i<12;i++)
+      {
+       G4PVPlacement* PReBar3=new G4PVPlacement(rb0, G4ThreeVector((i-5.5)*10*cm,29*cm, -7.2*cm),
+                                                  ReBar3_log, "ReBar3_log", BAMConcrete_log, false, i);
+      }
+     
+
+
+     
+
+
+
+      G4PVPlacement* PTendon=new G4PVPlacement(rb1, G4ThreeVector(0*cm, 30*cm, -2*cm),
+                                                   Tendon_log, "Tendon_log", BAMConcrete_log, false, 0);
+
+
+      G4PVPlacement* PStyroFoam=new G4PVPlacement(0, G4ThreeVector(0*cm, -30*cm, -7.5*cm),
+                                                   StyroFoam_log, "StyroFoam_log", BAMConcrete_log, false, 0);
+
+
+      G4RotationMatrix *rb2 = new G4RotationMatrix;
+      rb2->rotateY(-0.6 *deg);
+
+      G4PVPlacement* PBAMC=new G4PVPlacement(rb2, G4ThreeVector(-4.5*cm, 7.5*cm, -20*cm),
+                                                   BAMConcrete_log, "BAMConcrete_log", expHall_log, false, 0);
+
+
+//--------------------------------------------------------------------------
+//   Set Sensitive Detectors
+//   ---------------------------------------------------------------------------
+  
+  G4SDManager* SDman = G4SDManager::GetSDMpointer();
+  
+  fScintSD = new DetectorSD("ScintSD", (8 * fNxFibres), (8 * fNyFibres)  );
+  SDman->AddNewDetector( fScintSD );
+  xfibresens_log->SetSensitiveDetector( fScintSD );
+  yfibresens_log->SetSensitiveDetector( fScintSD );
+  
+  //---------------------------------------------------------------------------
+  // Set Visulisation Attributes
+  //---------------------------------------------------------------------------
+  
+  G4VisAttributes* red     = new G4VisAttributes( G4Colour(1.0,0.0,0.0)   );
+  G4VisAttributes* yellow  = new G4VisAttributes( G4Colour(1.0,1.0,0.0)   );
+  G4VisAttributes* blue    = new G4VisAttributes( G4Colour(0.0,0.0,1.0)   );
+  G4VisAttributes* lgreen  = new G4VisAttributes( G4Colour(0.0,0.75,0.0)  );
+
+  expHall_log->SetVisAttributes(G4VisAttributes::Invisible);
+  module_log->SetVisAttributes(G4VisAttributes::Invisible);
+
+  return fExpHall;
+}
+
+//---------------------------------------------------------------------------
+
+void DetectorConstruction::UpdateGeometry()
+{
+  G4RunManager::GetRunManager()->DefineWorldVolume(Construct());
+}
+
+//---------------------------------------------------------------------------

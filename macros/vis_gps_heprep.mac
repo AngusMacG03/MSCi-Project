@@ -1,0 +1,125 @@
+##################################################################
+# Verbosity options
+##################################################################
+
+/control/verbose 2
+/run/verbose 2
+/tracking/verbose 0
+
+##################################################################
+# General programme options
+##################################################################
+
+/NNL_muon/generator/Mode 0
+/NNL_muon/generator/Seed 12345
+/NNL_muon/analysis/setOutputFile output/vis_gps_heprep.root
+
+##################################################################
+# Muon flux over a 9 m^2 area above detectors
+##################################################################
+
+/gps/particle mu+
+/gps/pos/centre 0. 0. 2.0 m
+/gps/pos/type Plane
+/gps/pos/shape Square
+/gps/pos/halfx 1.5 m
+/gps/pos/halfy 1.5 m
+
+##################################################################
+# Angular distributions - cos^2(theta) and flat phi
+##################################################################
+
+/gps/ang/type user
+/gps/hist/type theta
+/gps/hist/point 0.0000 1.0000
+/gps/hist/point 0.0873 0.9924
+/gps/hist/point 0.1745 0.9698
+/gps/hist/point 0.2618 0.9330
+/gps/hist/point 0.3491 0.8830
+/gps/hist/point 0.4363 0.8214
+/gps/hist/point 0.5236 0.7500
+/gps/hist/point 0.6109 0.6710
+/gps/hist/point 0.6981 0.5868
+/gps/hist/point 0.7854 0.5000
+/gps/hist/point 0.8727 0.4132
+/gps/hist/point 0.9599 0.3290
+/gps/hist/point 1.0472 0.2500
+/gps/hist/point 1.1345 0.1786
+/gps/hist/point 1.2217 0.1170
+/gps/hist/point 1.3090 0.0670
+/gps/hist/point 1.3963 0.0302
+/gps/hist/point 1.4835 0.0076
+/gps/hist/point 1.5708 0.0000
+/gps/hist/type phi
+/gps/hist/point 0.0000 1.0000
+/gps/hist/point 1.0000 1.0000
+/gps/hist/point 2.0000 1.0000
+/gps/hist/point 3.0000 1.0000
+/gps/hist/point 4.0000 1.0000
+/gps/hist/point 5.0000 1.0000
+/gps/hist/point 6.0000 1.0000
+/gps/hist/point 6.2832 1.0000
+
+##################################################################
+# Energy distribution - flat below 4 GeV, E^-2.7 from 4 - 20 GeV
+##################################################################
+
+/gps/ene/type User
+/gps/hist/type energy
+/gps/hist/point 0.10 0.023683
+/gps/hist/point 0.60 0.023683
+/gps/hist/point 1.10 0.023683
+/gps/hist/point 1.60 0.023683
+/gps/hist/point 2.10 0.023683
+/gps/hist/point 2.60 0.023683
+/gps/hist/point 3.10 0.023683
+/gps/hist/point 3.60 0.023683
+/gps/hist/point 4.10 0.022156
+/gps/hist/point 4.60 0.016239
+/gps/hist/point 5.10 0.012290
+/gps/hist/point 5.60 0.009548
+/gps/hist/point 6.10 0.007579
+/gps/hist/point 6.60 0.006127
+/gps/hist/point 7.10 0.005030
+/gps/hist/point 7.60 0.004186
+/gps/hist/point 8.10 0.003524
+/gps/hist/point 8.60 0.002998
+/gps/hist/point 9.10 0.002574
+/gps/hist/point 9.60 0.002228
+/gps/hist/point 10.10 0.001942
+/gps/hist/point 10.60 0.001705
+/gps/hist/point 11.10 0.001505
+/gps/hist/point 11.60 0.001336
+/gps/hist/point 12.10 0.001193
+/gps/hist/point 12.60 0.001069
+/gps/hist/point 13.10 0.000962
+/gps/hist/point 13.60 0.000870
+/gps/hist/point 14.10 0.000789
+/gps/hist/point 14.60 0.000718
+/gps/hist/point 15.10 0.000656
+/gps/hist/point 15.60 0.000601
+/gps/hist/point 16.10 0.000552
+/gps/hist/point 16.60 0.000508
+/gps/hist/point 17.10 0.000469
+/gps/hist/point 17.60 0.000434
+/gps/hist/point 18.10 0.000402
+/gps/hist/point 18.60 0.000374
+/gps/hist/point 19.10 0.000348
+/gps/hist/point 19.60 0.000324
+
+##################################################################
+# Visualisation options
+##################################################################
+
+/vis/scene/create
+/vis/open HepRepFile
+/vis/viewer/set/upVector 0 0 1
+/vis/viewer/zoom 1.0
+/vis/scene/add/trajectories
+/vis/modeling/trajectories/create/drawByCharge
+/vis/scene/endOfEventAction accumulate
+/vis/viewer/flush
+
+##################################################################
+
+/run/beamOn 20
